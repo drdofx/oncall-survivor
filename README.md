@@ -1,6 +1,6 @@
 # On-Call Survivor — Friday 16:59
 
-A tiny zero-dependency browser arcade game for backend engineers who tried to log off on Friday afternoon.
+A zero-dependency browser arcade game where you survive Friday 16:59 PagerDuty hell as an SRE / Incident Commander.
 
 ## Play
 
@@ -11,14 +11,21 @@ python3 -m http.server 8080
 # Open http://127.0.0.1:8080
 ```
 
+Or enable **GitHub Pages** on `main` (`/`) to play straight from the browser.
+
 ## Features
 
-- Live cluster topology with animated wires and pulsing alert states
-- 16 chaotic backend/on-call incidents (retry storms, `UPDATE` without `WHERE`, Friday deploys, PM "quick 5-min calls")
-- Synthesized Web Audio sound effects (zero external audio files, mute toggle included)
-- Espresso Overdrive power-up (`C`) that slows SLA timers by 50% for 4 seconds
-- Keyboard-driven (`1`–`6` focus, `R/B/F/K/X/D` runbook actions) or click
-- Shareable **Blameless Incident Post-Mortem** generator with one-click Slack copy + `localStorage` high score
+- **4-Act Friday shift storyline** with live `#prod-incidents` Slack drama (`@intern-kevin`, `@pm-rina`, `@marketing-bot`, `@cto-budi`)
+- **SEV-0 Boss Events** every 10 mitigated incidents (3-step sequential runbooks, bonus +1,500 pts, +1 sanity, +1 espresso):
+  - *The 99% Flash Sale Tsunami*
+  - *The Friday DROP INDEX Migration*
+  - *The Expired TLS Cert Cascade*
+- **Cascading outages** across connected cluster topology nodes when SLAs breach
+- **Difficulty modes:** `STANDARD` (4 sanity) & `HARDCORE` (3 sanity, faster SLAs, **1.5× score**, separate high score)
+- **Synthesized Web Audio SFX** (ping, fixed chime, boss siren, victory chord, mute toggle)
+- **Espresso Overdrive (`C`)** — slows SLA timers by 50% for 4 seconds
+- **Keyboard-first** (`1`–`6` focus, `R/B/F/K/X/D` runbook actions, `Enter`/`Space` quick restart)
+- **Blameless Post-Mortem Generator** with one-click Slack copy
 
 ## License
 

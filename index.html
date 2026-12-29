@@ -36,6 +36,10 @@
             <span class="value green" id="hud-fixed">0</span>
           </div>
           <div class="stat">
+            <span class="label">BOSSES</span>
+            <span class="value amber" id="hud-bosses">0</span>
+          </div>
+          <div class="stat">
             <span class="label">UPTIME</span>
             <span class="value" id="hud-uptime">100.0%</span>
           </div>
@@ -52,6 +56,30 @@
           <button class="btn-icon" id="btn-sound" title="Toggle Sound">🔊</button>
         </div>
       </header>
+
+      <!-- Narrative Act Ticker -->
+      <div class="story-bar" id="story-bar">
+        <span class="act-pill" id="act-pill">ACT I</span>
+        <span class="story-text" id="story-text">16:59 WIB. Bags packed. Headphones off. What could possibly go wrong?</span>
+        <span class="mode-tag" id="mode-tag">STANDARD</span>
+      </div>
+
+      <!-- Active Boss Banner -->
+      <section class="boss-banner hidden" id="boss-banner" aria-live="assertive">
+        <div class="boss-head">
+          <div>
+            <span class="boss-eyebrow">⚠️ MAJOR INCIDENT BOSS · SEV-0</span>
+            <h2 id="boss-name">THE FLASH SALE TSUNAMI</h2>
+            <p id="boss-desc">Marketing fired 50,000 TPS at /checkout without warning infra.</p>
+          </div>
+          <div class="boss-timer" id="boss-timer">18.0s</div>
+        </div>
+        <div class="boss-progress">
+          <div class="boss-hp-bar"><div class="boss-hp-fill" id="boss-hp-fill"></div></div>
+          <div class="boss-steps" id="boss-steps"></div>
+        </div>
+        <div class="boss-actions" id="boss-actions"></div>
+      </section>
 
       <!-- Main War Room Grid -->
       <main class="workspace">
@@ -116,10 +144,22 @@
           <span class="eyebrow">FRIDAY · 16:59 WIB · NO PR REVIEWS LEFT</span>
           <h2>Ready to log off?</h2>
           <p class="lead">
-            <strong>PagerDuty disagrees.</strong> Mitigate cascading backend incidents by clicking the
-            <strong>matching runbook action</strong> (or using hotkeys) before the SLA timer hits zero.
-            Wrong clicks hurt your sanity. Survive as long as humanly possible.
+            <strong>PagerDuty disagrees.</strong> Your shift escalates across 4 chaotic acts — complete with
+            <strong>cascading outages</strong>, Slack drama, and multi-step <strong>SEV-0 Boss Events</strong>
+            every 10 mitigated incidents.
           </p>
+
+          <div class="mode-picker" role="radiogroup" aria-label="Difficulty mode">
+            <button type="button" class="mode-btn active" data-mode="standard">
+              <strong>STANDARD</strong>
+              <span>4 sanity · balanced Friday</span>
+            </button>
+            <button type="button" class="mode-btn" data-mode="hardcore">
+              <strong>HARDCORE (1.5×)</strong>
+              <span>3 sanity · brutal SLAs</span>
+            </button>
+          </div>
+
           <div class="legend">
             <div><kbd>R</kbd> RESTART — pool/OOM/stuck pod</div>
             <div><kbd>B</kbd> ROLLBACK — bad Friday deploy</div>
@@ -145,8 +185,8 @@
             <div><span>HIGH SCORE</span><strong id="pm-best">0</strong></div>
             <div><span>TIME SURVIVED</span><strong id="pm-time">0s</strong></div>
             <div><span>MITIGATED</span><strong id="pm-fixed">0</strong></div>
+            <div><span>BOSSES SLAIN</span><strong id="pm-bosses">0</strong></div>
             <div><span>MAX COMBO</span><strong id="pm-combo">x1</strong></div>
-            <div><span>ESPRESSOS</span><strong id="pm-coffee">0</strong></div>
           </div>
           <pre class="pm-summary" id="pm-summary"></pre>
           <div class="modal-actions">
@@ -155,6 +195,9 @@
           </div>
         </div>
       </div>
+
+      <!-- Toast Banner -->
+      <div class="toast hidden" id="toast"></div>
 
       <!-- Espresso Slow-Mo Banner -->
       <div class="coffee-banner hidden" id="coffee-banner">☕ ESPRESSO OVERDRIVE — TIME SLOWED 50%</div>
