@@ -21,7 +21,7 @@ Or enable **GitHub Pages** on `main` (`/`) to play straight from the browser.
   - *The Friday DROP INDEX Migration*
   - *The Expired TLS Cert Cascade*
 - **Cascading outages** across connected cluster topology nodes when SLAs breach
-- **Difficulty modes:** `STANDARD` (4 sanity) & `HARDCORE` (3 sanity, faster SLAs, **1.5× score**, separate high score)
+- **Difficulty modes:** `CHILL` (5 sanity, relaxed SLAs, max 3 open), `STANDARD` (4 sanity, max 4 open), & `HARDCORE` (3 sanity, brutal SLAs, max 6 open, **1.5× score**, separate high scores)
 - **Synthesized Web Audio SFX** (ping, fixed chime, boss siren, victory chord, mute toggle)
 - **Espresso Overdrive (`C`)** — slows SLA timers by 50% for 4 seconds
 - **Keyboard-first** (`1`–`6` focus, `R/B/F/K/X/D` runbook actions, `Enter`/`Space` quick restart)

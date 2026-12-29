@@ -104,26 +104,40 @@ const TITLES = [
 ];
 
 const MODES = {
+  chill: {
+    label: "CHILL 0.8x",
+    sanity: 5,
+    scoreMult: 0.8,
+    ttlBase: 14.5,
+    ttlMin: 9.0,
+    spawnBase: 4.5,
+    spawnMin: 2.1,
+    maxOpen: 3,
+    cascadeChance: 0.1,
+    bestKey: "oncall_survivor_best_chill_v1",
+  },
   standard: {
     label: "STANDARD",
     sanity: 4,
     scoreMult: 1,
-    ttlBase: 10.5,
-    ttlMin: 5.2,
-    spawnBase: 3.1,
-    spawnMin: 1.05,
-    cascadeChance: 0.28,
+    ttlBase: 13.0,
+    ttlMin: 7.0,
+    spawnBase: 3.8,
+    spawnMin: 1.45,
+    maxOpen: 4,
+    cascadeChance: 0.18,
     bestKey: "oncall_survivor_best_v1",
   },
   hardcore: {
     label: "HARDCORE 1.5x",
     sanity: 3,
     scoreMult: 1.5,
-    ttlBase: 8.2,
-    ttlMin: 4.1,
-    spawnBase: 2.35,
-    spawnMin: 0.8,
-    cascadeChance: 0.5,
+    ttlBase: 8.5,
+    ttlMin: 4.5,
+    spawnBase: 2.4,
+    spawnMin: 0.85,
+    maxOpen: 6,
+    cascadeChance: 0.45,
     bestKey: "oncall_survivor_best_hardcore_v1",
   },
 };
@@ -450,7 +464,7 @@ function pickChoices(correctId) {
 }
 
 function spawnIncident(forcedNode = null, cascadeFrom = null) {
-  if (state.incidents.length >= 6) return;
+  if (state.incidents.length >= cfg().maxOpen) return;
   const candidates = forcedNode ? INCIDENT_POOL.filter((i) => i.node === forcedNode) : INCIDENT_POOL;
   const tpl = candidates[Math.floor(Math.random() * candidates.length)];
   const difficulty = Math.min(state.elapsed / 90, 1);

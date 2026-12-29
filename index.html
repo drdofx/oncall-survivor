@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>On-Call Survivor — Friday 16:59</title>
-    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="style.css?v=3" />
   </head>
   <body>
     <div class="app" id="app">
@@ -150,6 +150,10 @@
           </p>
 
           <div class="mode-picker" role="radiogroup" aria-label="Difficulty mode">
+            <button type="button" class="mode-btn" data-mode="chill">
+              <strong>CHILL (0.8×)</strong>
+              <span>5 sanity · relaxed SLAs</span>
+            </button>
             <button type="button" class="mode-btn active" data-mode="standard">
               <strong>STANDARD</strong>
               <span>4 sanity · balanced Friday</span>
@@ -202,6 +206,6 @@
       <!-- Espresso Slow-Mo Banner -->
       <div class="coffee-banner hidden" id="coffee-banner">☕ ESPRESSO OVERDRIVE — TIME SLOWED 50%</div>
     </div>
-    <script src="game.js" type="module"></script>
+    <script src="game.js?v=3" type="module"></script>
   </body>
 </html>
