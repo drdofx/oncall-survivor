@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>On-Call Survivor — Friday 16:59</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div class="app" id="app">
+      <!-- Top War Room Telemetry Bar -->
+      <header class="topbar">
+        <div class="brand">
+          <span class="pulse-dot" id="status-dot"></span>
+          <div>
+            <h1>ON-CALL SURVIVOR</h1>
+            <p class="subtitle" id="shift-clock">FRI 16:59 · SHIFT IDLE</p>
+          </div>
+        </div>
+
+        <div class="hud">
+          <div class="stat">
+            <span class="label">SCORE</span>
+            <span class="value" id="hud-score">0</span>
+          </div>
+          <div class="stat">
+            <span class="label">BEST</span>
+            <span class="value muted" id="hud-best">0</span>
+          </div>
+          <div class="stat">
+            <span class="label">COMBO</span>
+            <span class="value cyan" id="hud-combo">x1</span>
+          </div>
+          <div class="stat">
+            <span class="label">FIXED</span>
+            <span class="value green" id="hud-fixed">0</span>
+          </div>
+          <div class="stat">
+            <span class="label">UPTIME</span>
+            <span class="value" id="hud-uptime">100.0%</span>
+          </div>
+          <div class="stat">
+            <span class="label">SANITY</span>
+            <span class="hearts" id="hud-sanity" aria-label="Sanity"></span>
+          </div>
+        </div>
+
+        <div class="controls">
+          <button class="btn-icon" id="btn-coffee" title="Drink Espresso (C) — Slows time 4s" disabled>
+            ☕ <span id="coffee-count">1</span>
+          </button>
+          <button class="btn-icon" id="btn-sound" title="Toggle Sound">🔊</button>
+        </div>
+      </header>
+
+      <!-- Main War Room Grid -->
+      <main class="workspace">
+        <!-- Service Topology Panel -->
+        <section class="panel topology-panel">
+          <div class="panel-head">
+            <span>CLUSTER TOPOLOGY</span>
+            <span class="badge" id="alert-level">ALL SYSTEMS NOMINAL</span>
+          </div>
+          <div class="topology" id="topology">
+            <svg class="wires" viewBox="0 0 600 320" preserveAspectRatio="none" aria-hidden="true">
+              <line x1="115" y1="80" x2="300" y2="80" class="wire" />
+              <line x1="300" y1="80" x2="485" y2="80" class="wire" />
+              <line x1="115" y1="80" x2="115" y2="235" class="wire" />
+              <line x1="300" y1="80" x2="300" y2="235" class="wire" />
+              <line x1="485" y1="80" x2="485" y2="235" class="wire" />
+              <line x1="115" y1="235" x2="300" y2="235" class="wire" />
+              <line x1="300" y1="235" x2="485" y2="235" class="wire" />
+            </svg>
+            <div class="nodes" id="nodes"></div>
+          </div>
+
+          <div class="hotkey-strip">
+            <span><kbd>1</kbd>–<kbd>6</kbd> Focus incident</span>
+            <span><kbd>R</kbd> Restart</span>
+            <span><kbd>B</kbd> Rollback</span>
+            <span><kbd>F</kbd> Flush</span>
+            <span><kbd>K</kbd> Kill Query</span>
+            <span><kbd>X</kbd> Circuit Break</span>
+            <span><kbd>D</kbd> Decline</span>
+            <span><kbd>C</kbd> Espresso</span>
+          </div>
+
+          <div class="log-panel">
+            <div class="panel-head small">
+              <span>#prod-incidents</span>
+              <span class="muted">LIVE SLACK FEED</span>
+            </div>
+            <ul class="slack-log" id="slack-log"></ul>
+          </div>
+        </section>
+
+        <!-- Active Pager Queue -->
+        <section class="panel queue-panel">
+          <div class="panel-head">
+            <span>PAGERDUTY QUEUE</span>
+            <span class="badge count" id="queue-count">0 OPEN</span>
+          </div>
+          <div class="queue" id="queue">
+            <div class="empty-state" id="empty-state">
+              <div class="emoji">😌</div>
+              <p>Everything is suspiciously quiet…</p>
+              <small>Press Start to clock into Friday 16:59.</small>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <!-- Start Overlay -->
+      <div class="overlay" id="overlay-start">
+        <div class="modal">
+          <span class="eyebrow">FRIDAY · 16:59 WIB · NO PR REVIEWS LEFT</span>
+          <h2>Ready to log off?</h2>
+          <p class="lead">
+            <strong>PagerDuty disagrees.</strong> Mitigate cascading backend incidents by clicking the
+            <strong>matching runbook action</strong> (or using hotkeys) before the SLA timer hits zero.
+            Wrong clicks hurt your sanity. Survive as long as humanly possible.
+          </p>
+          <div class="legend">
+            <div><kbd>R</kbd> RESTART — pool/OOM/stuck pod</div>
+            <div><kbd>B</kbd> ROLLBACK — bad Friday deploy</div>
+            <div><kbd>F</kbd> FLUSH — poisoned/bloated cache</div>
+            <div><kbd>K</kbd> KILL QUERY — runaway SQL lock</div>
+            <div><kbd>X</kbd> CIRCUIT BREAK — retry storm</div>
+            <div><kbd>D</kbd> DECLINE — PM "quick 5-min call"</div>
+          </div>
+          <div class="modal-actions">
+            <button class="btn-primary" id="btn-start">CLOCK IN (START SHIFT)</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Post-Mortem Game Over Overlay -->
+      <div class="overlay hidden" id="overlay-gameover">
+        <div class="modal postmortem">
+          <span class="eyebrow red">INCIDENT POST-MORTEM · BLAMELESS (MOSTLY)</span>
+          <h2 id="pm-title">L5 Firefighter</h2>
+          <p class="lead" id="pm-cause">Root cause: forgot to check Slack mute settings.</p>
+          <div class="pm-grid">
+            <div><span>FINAL SCORE</span><strong id="pm-score">0</strong></div>
+            <div><span>HIGH SCORE</span><strong id="pm-best">0</strong></div>
+            <div><span>TIME SURVIVED</span><strong id="pm-time">0s</strong></div>
+            <div><span>MITIGATED</span><strong id="pm-fixed">0</strong></div>
+            <div><span>MAX COMBO</span><strong id="pm-combo">x1</strong></div>
+            <div><span>ESPRESSOS</span><strong id="pm-coffee">0</strong></div>
+          </div>
+          <pre class="pm-summary" id="pm-summary"></pre>
+          <div class="modal-actions">
+            <button class="btn-secondary" id="btn-copy">COPY SLACK SUMMARY</button>
+            <button class="btn-primary" id="btn-retry">PAGE ME AGAIN (RETRY)</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Espresso Slow-Mo Banner -->
+      <div class="coffee-banner hidden" id="coffee-banner">☕ ESPRESSO OVERDRIVE — TIME SLOWED 50%</div>
+    </div>
+    <script src="game.js" type="module"></script>
+  </body>
+</html>
