@@ -1,6 +1,6 @@
-# On-Call Survivor
+# On-Call Survivor — Site Reliability Engineering (SRE) Simulator
 
-A browser-based SRE simulator. Answer a 2 AM SEV-0 page, trace overlapping checkout failures, contain retry storms, and lead the war room before 15,000 requests fail.
+Practice incident response in your browser with 20 scenarios spanning Kubernetes, PostgreSQL, Redis, Kafka, networking, and distributed systems. Use the simulated terminal and live dashboards to trace cascading failures, contain retry storms, and verify recovery.
 
 It's Saturday, 02:13 WIB. Concert tickets just went on sale. Support wants to know if customers should retry their payments. A second, apparently unrelated alert lands as you open the dashboard. Which service should you check first?
 
