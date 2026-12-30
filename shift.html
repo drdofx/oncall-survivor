@@ -218,6 +218,8 @@
       <strong>◈ ONCALL / <b>PAYMENTS</b></strong
       ><small>SIMULASI · PROD-ID</small><a href="index.html">Arcade</a
       ><time id="clock">02:13:00</time><button id="pause">Jeda</button>
+      <button id="music" aria-pressed="true">Musik ON</button>
+      <button id="sfx" aria-pressed="true">SFX ON</button>
     </header>
     <section id="ticket">
       <div class="row">
@@ -283,6 +285,9 @@
       <b>5 detik nyata = 15 detik shift.</b> Bisa jeda buat baca. Setelah 15
       menit, tim berikutnya ambil alih.
     </p>
+    <p>
+      <label><input type="checkbox" id="silent" /> Mulai tanpa suara</label>
+    </p>
     <button class="go" id="start">Angkat pager →</button>
     <a href="index.html">Arcade</a>
   </dialog>
@@ -300,5 +305,7 @@
     </p>
     <div id="choices"></div>
   </dialog>
-  <script src="shift.js"></script>
+  <audio id="track" loop preload="auto" src="war-room.mp3"></audio>
+  <script src="synth.js"></script>
+  <script src="shift.js?v=2"></script>
 </html>

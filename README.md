@@ -40,3 +40,5 @@ A 15-minute simulated shift takes five minutes. Pause to read evidence. Change c
 All telemetry, costs and runbook thresholds are illustrative. The console accepts only predefined queries and never connects to real infrastructure.
 
 Optional regression check with Playwright Core installed: run `node smoke.cjs`. Set `CHROME` to an existing Chromium executable if needed.
+
+Weekend audio starts when you answer the pager. Use **Mulai tanpa suara** to start silently, or toggle music and SFX independently during the shift. The pager repeats until ACK. The original instrumental loop gets louder during changes and quieter during recovery. Pause stops playback.

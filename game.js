@@ -142,39 +142,7 @@ const MODES = {
   },
 };
 
-class SynthAudio {
-  constructor() {
-    this.enabled = true;
-    this.ctx = null;
-  }
-
-  ensure() {
-    if (!this.enabled) return null;
-    if (!this.ctx) {
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      if (AudioCtx) this.ctx = new AudioCtx();
-    }
-    if (this.ctx && this.ctx.state === "suspended") this.ctx.resume();
-    return this.ctx;
-  }
-
-  beep(freq, dur, type = "sine", gainVal = 0.08, slideTo = null, delay = 0) {
-    const ctx = this.ensure();
-    if (!ctx) return;
-    const t = ctx.currentTime + delay;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = type;
-    osc.frequency.setValueAtTime(freq, t);
-    if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
-    gain.gain.setValueAtTime(gainVal, t);
-    gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(t);
-    osc.stop(t + dur);
-  }
-
+class ArcadeAudio extends SynthAudio {
   spawn() { this.beep(520, 0.09, "triangle", 0.06, 660); }
   fix(combo) { this.beep(520 + Math.min(combo, 10) * 45, 0.14, "sine", 0.08, 880 + Math.min(combo, 10) * 40); }
   wrong() { this.beep(180, 0.16, "sawtooth", 0.09, 110); }
@@ -193,7 +161,7 @@ class SynthAudio {
   }
 }
 
-const audio = new SynthAudio();
+const audio = new ArcadeAudio();
 const el = (id) => document.getElementById(id);
 
 const appEl = el("app");

@@ -13,7 +13,17 @@ const { pathToFileURL } = require("node:url");
     await page.reload();
     await page.click('a[href="shift.html"]');
     await page.click("#start");
+    await page.waitForFunction(
+      () => track.currentTime > 0.05 && fx.ctx?.state === "running",
+    );
+    await page.click("#music");
+    assert(await page.evaluate(() => track.paused && fx.enabled));
+    await page.click("#music");
+    await page.click("#sfx");
+    assert(await page.evaluate(() => !track.paused && !fx.enabled));
+    await page.click("#sfx");
     await page.click("#pause");
+    assert(await page.evaluate(() => track.paused));
     await page.click("#tools button");
     assert.match(await page.innerText("#output"), /logs checkout/);
     for (const width of [1280, 375]) {
@@ -50,6 +60,7 @@ const { pathToFileURL } = require("node:url");
         apply("restart");
         assert(fixed === null, "restart shouldn't fix");
         apply(c.fix);
+        assert(track.volume < 0.15, "recovery volume");
         click("check");
         assert($("resolve").disabled, "too early");
         advance(4);
@@ -65,10 +76,15 @@ const { pathToFileURL } = require("node:url");
         $("report").querySelector("button").click();
         assert(!ended && t === 0 && changes.size === 0, "next shift");
         advance(60);
+        assert(track.paused, "music stops at handoff");
         assert(ended && $("report").textContent.includes("Handoff"), "handoff");
         return c.fix;
       });
     });
+    await page.reload();
+    await page.check("#silent");
+    await page.click("#start");
+    assert(await page.evaluate(() => track.paused && !fx.enabled && !fx.ctx));
     assert.deepEqual(errors, []);
     console.log("Passed:", reports);
   } finally {

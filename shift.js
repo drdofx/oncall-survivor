@@ -93,6 +93,40 @@ let incident,
   late,
   restoredPost,
   firstChange;
+const fx = new SynthAudio();
+const track = $("track");
+let musicOn = true;
+
+function mix() {
+  $("music").setAttribute("aria-pressed", musicOn);
+  $("music").textContent = musicOn ? "Musik ON" : "Musik OFF";
+  $("sfx").setAttribute("aria-pressed", fx.enabled);
+  $("sfx").textContent = fx.enabled ? "SFX ON" : "SFX OFF";
+  track.volume =
+    fixed !== null ? 0.09 : ack === null || pending || late ? 0.44 : 0.27;
+  if (!musicOn || paused || ended) track.pause();
+  else if (track.paused)
+    track.play().catch((err) => {
+      if (err.name === "AbortError") return;
+      musicOn = false;
+      mix();
+    });
+}
+$("music").onclick = () => {
+  musicOn = !musicOn;
+  mix();
+};
+$("sfx").onclick = () => {
+  fx.enabled = !fx.enabled;
+  if (!fx.enabled) fx.stop();
+  else if (!paused) fx.beep(640, 0.1);
+  mix();
+};
+function ring() {
+  for (const delay of [0, 0.16, 0.42, 0.58])
+    fx.beep(960, 0.12, "triangle", 0.085, 720, delay);
+}
+
 function button(parent, text, click) {
   const b = document.createElement("button");
   b.textContent = text;
@@ -104,6 +138,11 @@ function stamp(n = t) {
   return new Date((7980 + n * 15) * 1000).toISOString().slice(11, 19);
 }
 function say(who, text) {
+  if (t && who !== "@you" && who !== "@probe") {
+    if (who === "@pager" && ack === null) ring();
+    else if (who === "@lead") fx.beep(420, 0.35, "triangle", 0.08, 190);
+    else fx.beep(610, 0.15, "sine", 0.055, 880);
+  }
   const line = document.createElement("div");
   const name = document.createElement("b");
   name.textContent = stamp() + " " + who + " ";
@@ -118,6 +157,9 @@ function init(index) {
   t = stable = loss = waiting = shedUntil = 0;
   ack = lastPost = paged = pending = fixed = probe = chosen = null;
   paused = ended = late = restoredPost = false;
+  track.currentTime = 0;
+  fx.stop();
+  ring();
   firstChange = null;
   timeline = [];
   changes = new Set();
@@ -167,6 +209,7 @@ function sample() {
   if (historyData.length > 36) historyData.shift();
 }
 function render() {
+  mix();
   $("clock").textContent = stamp();
   $("impact").textContent =
     loss.toLocaleString() +
@@ -231,6 +274,7 @@ function render() {
 function tick() {
   if (ended || paused || $("intro").open || $("review").open) return;
   t++;
+  if (ack === null && t % 4 === 0 && t !== 8) ring();
   const rate = t <= shedUntil ? 65 : 100;
   loss += Math.round((metrics[0] * rate * 15) / 100);
   waiting += (100 - rate) * 15;
@@ -271,6 +315,7 @@ function tick() {
   if (fixed !== null && t > fixed && metrics[0] < 1 && metrics[1] < 500)
     stable++;
   render();
+  if (stable === 4) fx.beep(440, 0.45, "sine", 0.07, 880);
   if (t >= 60) finish(null);
 }
 function inspect(input) {
@@ -374,6 +419,8 @@ $("apply").onclick = () => {
 $("cancel").onclick = () => $("confirm").close();
 $("ack").onclick = () => {
   ack = t;
+  fx.stop();
+  fx.beep(380, 0.18, "sine", 0.06, 560);
   say("@you", "ACK. Gue pegang incident ini.");
   render();
 };
@@ -413,6 +460,8 @@ $("check").onclick = () => {
 };
 $("pause").onclick = () => {
   paused = !paused;
+  if (paused) fx.stop();
+  else fx.ensure();
   resetTimer();
   $("pause").textContent = paused ? "Lanjut" : "Jeda";
   render();
@@ -421,6 +470,8 @@ $("resolve").onclick = () => $("review").showModal();
 cases.forEach((c) => button("choices", c.cause, () => finish(c)));
 function finish(answer) {
   ended = true;
+  fx.stop();
+  fx.beep(answer ? 520 : 240, 0.55, "sine", 0.085, answer ? 1040 : 95);
   clearInterval(timer);
   $("confirm").close();
   $("review").close();
@@ -493,6 +544,7 @@ function finish(answer) {
 $("intro").oncancel = (e) => e.preventDefault();
 $("intro").showModal();
 $("start").onclick = () => {
+  musicOn = fx.enabled = !$("silent").checked;
   $("intro").close();
   init(Math.floor(Math.random() * cases.length));
 };
