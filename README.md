@@ -46,3 +46,9 @@ Weekend audio starts when you answer the pager. Use **Mulai tanpa suara** to sta
 If you mitigated before ACK, acknowledge when ready. The incident header shows the remaining stability window and then offers the next action (probe, post recovery, resolve). Production changes stay locked during recovery.
 
 The new 38.4-second instrumental is embedded in `score.js` for offline use. Web Audio loops a single decoded buffer without reloading the track.
+
+## SEV-0 · Hardcore
+
+Choose **Hardcore simulator** in the lobby or switch modes on the pager screen. Two faults overlap in each of three incident combinations. Compare evidence across services and check whether a host alert affects the checkout fleet. Use `queue status` and `hosts status` alongside the existing console commands.
+
+Retries can saturate workers and keep checkout down after the original faults clear. The commander takes over at 15,000 failed requests or 15 simulated minutes. The post-mortem grades response, diagnosis, communication, impact and cascade prevention. Rank S requires all seven checks.

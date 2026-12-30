@@ -223,7 +223,8 @@
     </header>
     <section id="ticket">
       <div class="row">
-        <small class="bad">SEV-1 &nbsp; / &nbsp; CHECKOUT API</small
+        <small id="severity" class="bad"
+          >SEV-1 &nbsp; / &nbsp; CHECKOUT API</small
         ><span id="impact"></span>
       </div>
       <div class="row">
@@ -234,6 +235,20 @@
         <span id="next" role="status"></span
         ><button id="step" class="go" hidden></button>
       </div>
+    </section>
+    <section id="budget" hidden>
+      <div class="row">
+        <strong class="bad">SEV-0 / IMPACT LIMIT</strong><b id="remaining"></b>
+      </div>
+      <progress
+        aria-label="Failed request impact"
+        id="damage"
+        style="width: 100%; accent-color: #ff566d"
+      ></progress>
+      <small
+        >Kalau batas terlewati, incident commander ambil alih. Cek antrean
+        sebelum resolve.</small
+      >
     </section>
     <div class="stats" id="stats"></div>
     <div class="grid">
@@ -275,12 +290,12 @@
   </main>
   <dialog id="intro">
     <small class="bad">● INCOMING PAGE &nbsp; / &nbsp; SABTU 02.13 WIB</small>
-    <h1>HP lu getar lagi.</h1>
+    <h1 id="introTitle">HP lu getar lagi.</h1>
     <p>
       Baru tidur 40 menit. Ribuan orang lagi checkout tiket konser. Support
       bilang pembayaran muter terus. Lu primary on-call malam ini.
     </p>
-    <p>
+    <p id="brief">
       Tiga kemungkinan insiden. Lihat bukti sebelum ubah prod. Semua data dan
       perintah disimulasikan lokal.
     </p>
@@ -290,6 +305,9 @@
     </p>
     <p>
       <label><input type="checkbox" id="silent" /> Mulai tanpa suara</label>
+    </p>
+    <p>
+      <a id="mode" class="bad" href="?mode=hardcore">Coba SEV-0 · Hardcore →</a>
     </p>
     <button class="go" id="start">Angkat pager →</button>
     <a href="index.html">Arcade</a>
@@ -310,5 +328,5 @@
   </dialog>
   <script src="score.js"></script>
   <script src="synth.js"></script>
-  <script src="shift.js?v=3"></script>
+  <script src="shift.js?v=4"></script>
 </html>

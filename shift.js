@@ -58,6 +58,73 @@ const commands = {
   Postgres: "db activity",
   Rails: "rails status",
 };
+const hardcore =
+  new URLSearchParams(location.search).get("mode") === "hardcore";
+const limit = 15000;
+const pairs = [
+  [0, 1],
+  [0, 2],
+  [1, 2],
+].map((indices) => {
+  const faults = indices.map((i) => cases[i]);
+  return {
+    faults,
+    cause: faults.map((c) => c.cause).join(" + "),
+    lesson: faults.map((c) => c.lesson).join(" "),
+    hint: "Bandingkan trace dengan probe dependency langsung. Alert host belum tentu dari cluster checkout.",
+  };
+});
+const rotation = hardcore ? pairs : cases;
+let backlog, storm, missedUpdate, peak;
+if (hardcore) {
+  $("severity").textContent = "SEV-0 / HARDCORE";
+  $("budget").hidden = false;
+  document.title = "SEV-0 · Hardcore | Oncall Survivor";
+  $("review").querySelector("h2").textContent = "Dua penyebab awalnya apa?";
+  $("introTitle").textContent = "War tiket. Dua alarm sekaligus.";
+  $("brief").textContent =
+    "Dua gangguan bersamaan. Alert bisa menyesatkan. Kalau retry menumpuk, pemulihan ikut tertahan. Jaga total request gagal di bawah 15.000 sampai resolve.";
+  $("mode").textContent = "← Weekend Shift";
+  $("mode").href = "shift.html";
+  actions.cap = [
+    "Limit retries",
+    "Batasi retry otomatis sampai shift berakhir. Request yang gagal perlu dicek manual. Antrean lama tetap diproses.",
+    2,
+  ];
+  commands.Queue = "queue status";
+  commands.Hosts = "hosts status";
+}
+function faults() {
+  return incident.faults || [incident];
+}
+function active(c) {
+  return faults().includes(c) && !changes.has(c.fix);
+}
+function cascade() {
+  const throttled = changes.has("cap") || t < shedUntil;
+  const unresolved = faults().some(active);
+  const delta = throttled ? -220 : storm ? 95 : unresolved ? 70 : -140;
+  backlog = Math.max(0, Math.min(1600, backlog + delta));
+  peak = Math.max(peak, backlog);
+  if (!storm && backlog >= 900) {
+    storm = true;
+    say(
+      "@pager",
+      "SEV-0 • Worker pool saturated. Retry traffic > fresh traffic.",
+    );
+    fx.beep(220, 0.6, "triangle", 0.1, 70);
+  }
+  if (storm && backlog < 300) {
+    storm = false;
+    say("@queue", "Worker pool kembali di bawah ambang saturasi.");
+  }
+  if (!unresolved && !storm && backlog === 0 && !pending && fixed === null) {
+    fixed = t;
+    $("confirm").close();
+    say("@ops", "Queue kosong. Mulai observasi recovery.");
+  }
+}
+
 const labels = ["FAILURES %", "P95 MS", "DB SESSIONS", "QUEUE"];
 const graphs = labels.map((name, i) => {
   const card = document.createElement("article");
@@ -180,7 +247,9 @@ function say(who, text) {
 }
 function init(index) {
   resetTimer();
-  incident = cases[index];
+  incident = rotation[index];
+  peak = backlog = hardcore ? 200 : 0;
+  storm = missedUpdate = false;
   t = stable = loss = waiting = shedUntil = 0;
   ack = lastPost = paged = pending = fixed = probe = chosen = null;
   paused = ended = late = restoredPost = false;
@@ -203,6 +272,8 @@ function init(index) {
     "@support",
     "Ada pembeli yang sudah klik bayar dua kali. Aman buat retry?",
   );
+  if (hardcore)
+    say("@infra", "CRITICAL • node-17 CPU 99%. Cek sebelum restart.");
   sample();
   // The pager fires after eight 15-second samples above threshold.
   historyData.splice(
@@ -217,26 +288,36 @@ function init(index) {
 }
 function sample() {
   const load = t < shedUntil;
-  const pressure = Math.min(1.65, 1 + t / 50) * (load ? 0.55 : 1);
-  const deploy = incident === cases[0],
-    db = incident === cases[1];
-  const error = Math.round((deploy ? 17 : db ? 21 : 14) * pressure);
+  const pressure =
+    Math.min(1.65, 1 + t / 50) * (load ? 0.55 : changes.has("cap") ? 0.8 : 1);
+  const deploy = active(cases[0]),
+    db = active(cases[1]),
+    rail = active(cases[2]);
+  const base = (deploy ? 17 : 0) + (db ? 21 : 0) + (rail ? 14 : 0);
+  const error = Math.round((base + (storm ? 18 : 0)) * pressure);
   metrics =
     fixed !== null
       ? [0.2, 180 + (t % 5) * 12, 32, Math.max(0, metrics[3] - 180)]
       : [
-          error,
+          Math.max(error, 1),
           Math.round(2600 * pressure) + (t % 4) * 57,
-          Math.min(200, Math.round((deploy ? 28 : db ? 162 : 50) * pressure)),
+          Math.min(200, Math.round((db ? 162 : deploy ? 28 : 50) * pressure)),
           Math.round(260 * pressure),
         ];
   if (pending?.key === "restart") metrics = [72, 4800, 14, 650];
   else if (pending?.key === "rollback") metrics[0] += 4;
+  if (hardcore) metrics[3] = backlog;
   historyData.push(metrics);
   if (historyData.length > 36) historyData.shift();
 }
 function render() {
   mix();
+  if (hardcore) {
+    $("remaining").textContent =
+      Math.max(0, limit - loss).toLocaleString() + " request tersisa";
+    $("damage").max = limit;
+    $("damage").value = Math.min(limit, loss);
+  }
   $("clock").textContent = stamp();
   $("impact").textContent =
     loss.toLocaleString() +
@@ -249,7 +330,11 @@ function render() {
       ? "Shift dijeda"
       : fixed !== null
         ? "Monitoring recovery"
-        : "Checkout failures above 5%";
+        : hardcore && storm
+          ? "Retry storm · workers saturated"
+          : hardcore && !faults().some(active)
+            ? "Draining queue"
+            : "Checkout failures above 5%";
   const recovering = fixed !== null;
   const step = $("step");
   step.hidden = true;
@@ -330,7 +415,7 @@ function tick() {
   if (t === 9 && ack === null)
     say("@pager", "ACK overdue. Incident commander ikut dipanggil.");
   if (t - (lastPost ?? 0) >= 12 && !late) {
-    late = true;
+    missedUpdate = late = true;
     say("@lead", "Tolong update dampak dan status sekarang.");
   }
   if (paged !== null && t === paged + 3)
@@ -352,24 +437,25 @@ function tick() {
     changes.add(key);
     pending = null;
     if (key === "shed") shedUntil = t + 8;
-    if (key === incident.fix) fixed = t;
+    if (!hardcore && key === incident.fix) fixed = t;
     say(
       "@ops",
       actions[key][0] + " selesai. Cek metrik dan jalankan ulang query.",
     );
   }
+  if (hardcore) cascade();
   sample();
   if (fixed !== null && t > fixed && metrics[0] < 1 && metrics[1] < 500)
     stable++;
   render();
   if (stable === 4) fx.beep(440, 0.45, "sine", 0.07, 880);
-  if (t >= 60) finish(null);
+  if (t >= 60 || (hardcore && loss >= limit)) finish(null);
 }
 function inspect(input) {
   const cmd = input.trim().toLowerCase();
-  const deploy = incident === cases[0] && fixed === null,
-    db = incident === cases[1] && fixed === null,
-    rail = incident === cases[2] && fixed === null;
+  const deploy = active(cases[0]),
+    db = active(cases[1]),
+    rail = active(cases[2]);
   const version = changes.has("rollback") ? "v41" : "v42";
   const result = {
     "logs checkout":
@@ -394,7 +480,10 @@ function inspect(input) {
       (changes.has("rollback")
         ? "Rollback complete · 12/12 v41"
         : deploy
-          ? "v41 2 pods · 0.2% errors · pool 40\nv42 10 pods · " +
+          ? (db || rail
+              ? "v41 2 pods · dependency errors"
+              : "v41 2 pods · 0.2% errors") +
+            " · pool 40\nv42 10 pods · " +
             metrics[0] +
             "% errors (fleet avg) · pool 4"
           : "v41 2 pods / v42 10 pods · similar error rates"),
@@ -416,13 +505,41 @@ function inspect(input) {
       (changes.has("abort") ? "aborted" : "settlement"),
     "rails status":
       "Synthetic probes / last 15s\nA  " +
-      (incident === cases[2] ? "timeouts 29% · p95 3s" : "OK · 130ms") +
+      (faults().includes(cases[2]) ? "timeouts 29% · p95 3s" : "OK · 130ms") +
       "\nB  OK · 160ms · capacity 150 rps\nActive: " +
       (changes.has("route") ? "B" : "A"),
   };
-  if (pending?.key === "restart")
+  if (hardcore) {
+    result["hosts status"] =
+      "node-17 · analytics / nightly export · CPU 99% · checkout pods: 0\ncheckout nodes · CPU 37% · no pressure";
+    result["queue status"] =
+      "Retry backlog: " +
+      backlog +
+      " jobs · saturation 900 · release <300\nWorkers: " +
+      (storm ? "100% busy · retries starving fresh requests" : "healthy") +
+      "\nRetry policy: " +
+      (changes.has("cap") ? "limited" : "automatic") +
+      " · promo: " +
+      (t < shedUntil ? "paused" : "live");
+
+    if (db && changes.has("rollback"))
+      result["logs checkout"] = "ERROR v41 SQLSTATE 55P03 lock timeout";
+    if (rail && changes.has("cap") && !deploy && !db)
+      result["logs checkout"] =
+        "WARN rail-a deadline exceeded · retry suppressed";
+    if (storm)
+      result["logs checkout"] +=
+        "\nWARN retry-worker saturation · queue=" + backlog;
+    if (!faults().some(active) && backlog) {
+      result["logs checkout"] = "WARN retries pending · queue=" + backlog;
+      result["trace latest"] = "POST /checkout · waiting for worker slot";
+    }
+  }
+  if (pending?.key === "restart") {
+    result["logs checkout"] = "gateway 503 upstream unavailable";
     result["trace latest"] = "Gateway 503 · no ready endpoints";
-  if (incident === cases[2] && fixed !== null)
+  }
+  if (faults().includes(cases[2]) && fixed !== null)
     result["trace latest"] =
       "POST /checkout 200 · 181ms\n ├ SQL 9ms\n └ rail-b.authorize 160ms";
   if (Object.hasOwn(result, cmd) && !ended) {
@@ -514,7 +631,7 @@ $("pause").onclick = () => {
   render();
 };
 $("resolve").onclick = () => $("review").showModal();
-cases.forEach((c) => button("choices", c.cause, () => finish(c)));
+rotation.forEach((c) => button("choices", c.cause, () => finish(c)));
 function finish(answer) {
   ended = true;
   fx.stop();
@@ -524,7 +641,8 @@ function finish(answer) {
   $("review").close();
   render();
   const mistakes = [...changes].filter(
-    (key) => key !== incident.fix && key !== "shed",
+    (key) =>
+      !faults().some((c) => c.fix === key) && key !== "shed" && key !== "cap",
   );
   const feedback = {
     restart: "Restart memutus kapasitas sementara penyebab tetap ada.",
@@ -536,19 +654,28 @@ function finish(answer) {
   };
   const score = [
     ack !== null && ack <= 8,
-    !late && lastPost !== null,
+    !missedUpdate && lastPost !== null,
     firstChange >= 2,
-    changes.size <= 2 && !changes.has("restart"),
+    hardcore
+      ? mistakes.length === 0
+      : changes.size <= 2 && !changes.has("restart"),
     answer === incident,
   ];
   const names = [
     "Ack ≤2 menit",
     "Update tepat waktu",
     "Cek ≥2 sumber sebelum perubahan",
-    "≤2 perubahan tanpa restart massal",
+    hardcore
+      ? "Tidak ada perubahan sia-sia"
+      : "≤2 perubahan tanpa restart massal",
     "Diagnosis tepat",
   ];
+  if (hardcore) {
+    score.push(loss < limit / 2, peak < 900);
+    names.push("Dampak <50% batas", "Cegah retry storm");
+  }
   const follow = {
+    cap: "Pulihkan retry bertahap setelah rekonsiliasi.",
     rollback: "Validasi promo sebelum rollout ulang.",
     route: "Rekonsiliasi pembayaran pending dan monitor biaya rail B.",
     abort: "Jadwalkan ulang settlement dan periksa konsistensi batch.",
@@ -561,7 +688,11 @@ function finish(answer) {
     "<small>BLAMELESS REVIEW / " +
     stamp() +
     "</small><h1>" +
-    (answer ? "Resolved" : "Handoff · waktu habis") +
+    (answer
+      ? "Resolved"
+      : hardcore && loss >= limit
+        ? "Handoff · batas dampak terlewati"
+        : "Handoff · waktu habis") +
     "</h1><h2>" +
     incident.cause +
     "</h2><p>" +
@@ -582,9 +713,30 @@ function finish(answer) {
     ([...changes].map((k) => follow[k]).join(" ") ||
       "Eskalasi dan lampirkan bukti ke shift berikutnya.") +
     '</p><pre id="log"></pre>';
+  if (hardcore) {
+    const grade = !answer
+      ? "HANDOFF"
+      : score.every(Boolean)
+        ? "S"
+        : score.filter(Boolean).length >= 5
+          ? "A"
+          : "B";
+    const summary = document.createElement("p");
+    summary.textContent =
+      "RANK " +
+      grade +
+      " · Peak queue " +
+      peak +
+      " · " +
+      (peak >= 900
+        ? "Retry storm menghabiskan worker. Batasi retry atau kurangi traffic sampai antrean turun."
+        : "Antrean tetap di bawah ambang saturasi.") +
+      " CPU node-17 berasal dari export analytics di luar cluster checkout.";
+    report.querySelector("h1").after(summary);
+  }
   $("log").textContent = timeline.join("\n");
   button("report", "Shift berikutnya →", () =>
-    init((cases.indexOf(incident) + 1) % cases.length),
+    init((rotation.indexOf(incident) + 1) % rotation.length),
   ).className = "go";
   report.scrollIntoView();
 }
@@ -593,7 +745,7 @@ $("intro").showModal();
 $("start").onclick = () => {
   musicOn = fx.enabled = !$("silent").checked;
   $("intro").close();
-  init(Math.floor(Math.random() * cases.length));
+  init(Math.floor(Math.random() * rotation.length));
 };
 let timer;
 function resetTimer() {

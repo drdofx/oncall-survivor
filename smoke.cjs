@@ -136,6 +136,78 @@ const { pathToFileURL } = require("node:url");
     await page.check("#silent");
     await page.click("#start");
     assert(await page.evaluate(() => !musicContext && !fx.enabled && !fx.ctx));
+    await page.reload();
+    await page.click("#mode");
+    await page.check("#silent");
+    await page.click("#start");
+    assert(await page.isVisible("#budget"));
+    assert(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    );
+    const hard = await page.evaluate(() => {
+      function check(ok, msg) {
+        if (!ok) throw Error(msg + " tick " + t + " loss " + loss);
+      }
+      function advance(n) {
+        while (n--) tick();
+      }
+      function applyChange(key) {
+        document.querySelector('[data-key="' + key + '"]').click();
+        $("apply").click();
+        advance(actions[key][2]);
+      }
+      return rotation.map((pair, i) => {
+        for (const plan of ["fast", "cap", "shed"]) {
+          init(i);
+          $("ack").click();
+          inspect("hosts status");
+          inspect("queue status");
+          $("post").click();
+          if (plan !== "fast") {
+            advance(10);
+            check(storm, "expected storm");
+            applyChange(plan);
+          }
+          const [one, two] = pair.faults;
+          applyChange(one.fix);
+          check(
+            active(two) && !active(one) && fixed === null,
+            "partial mitigation",
+          );
+          applyChange(two.fix);
+          $("post").click();
+          for (let n = 0; n < 15 && stable < 4; n++) tick();
+          check(
+            !storm && !backlog && stable >= 4 && !ended,
+            "recovery " + plan,
+          );
+          $("check").click();
+          $("post").click();
+          $("resolve").click();
+          check($("review").open, "review");
+          $("choices").children[i].click();
+          check($("report").textContent.includes("✓ Diagnosis tepat"), "pair");
+          if (plan === "fast")
+            check($("report").textContent.includes("RANK S"), "rank");
+        }
+        init(i);
+        advance(10);
+        for (const fault of pair.faults) applyChange(fault.fix);
+        check(
+          !ended && storm && fixed === null,
+          "retry storm must outlive initial faults",
+        );
+        init(i);
+        advance(60);
+        check(ended && loss >= limit && t < 60, "impact limit");
+        $("report").querySelector("button").click();
+        check(!storm && backlog === 200 && loss === 0, "clean replay");
+        return pair.faults.map((c) => c.fix);
+      });
+    });
+    console.log("Hardcore:", hard);
     assert.deepEqual(errors, []);
     console.log("Passed:", reports);
   } finally {
