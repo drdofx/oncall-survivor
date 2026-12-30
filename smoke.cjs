@@ -8,10 +8,12 @@ const { pathToFileURL } = require("node:url");
     const errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
     await page.goto(pathToFileURL(__dirname + "/index.html").href);
+    assert(await page.evaluate(() => hardcore && $("intro").open));
+    await page.click('#intro a[href="arcade.html"]');
     await page.click("#btn-start");
     await page.waitForSelector("#overlay-start", { state: "hidden" });
     await page.reload();
-    await page.click('a[href="shift.html"]');
+    await page.click('a[href="index.html?mode=weekend"]');
     await page.click("#start");
     await page.waitForFunction(
       () =>
@@ -208,6 +210,12 @@ const { pathToFileURL } = require("node:url");
       });
     });
     console.log("Hardcore:", hard);
+    for (const hard of [false, true]) {
+      const old = pathToFileURL(__dirname + "/shift.html").href;
+      await page.goto(old + (hard ? "?mode=hardcore" : ""));
+      await page.waitForURL((url) => url.pathname.endsWith("/index.html"));
+      assert.equal(await page.evaluate(() => hardcore), hard);
+    }
     assert.deepEqual(errors, []);
     console.log("Passed:", reports);
   } finally {

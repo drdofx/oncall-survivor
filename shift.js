@@ -58,8 +58,7 @@ const commands = {
   Postgres: "db activity",
   Rails: "rails status",
 };
-const hardcore =
-  new URLSearchParams(location.search).get("mode") === "hardcore";
+const hardcore = new URLSearchParams(location.search).get("mode") !== "weekend";
 const limit = 15000;
 const pairs = [
   [0, 1],
@@ -79,13 +78,15 @@ let backlog, storm, missedUpdate, peak;
 if (hardcore) {
   $("severity").textContent = "SEV-0 / HARDCORE";
   $("budget").hidden = false;
-  document.title = "SEV-0 · Hardcore | Oncall Survivor";
+  $("intro").querySelector("small").textContent =
+    "● SEV-0 / HARDCORE · SABTU 02.13 WIB";
+  $("start").textContent = "Angkat pager SEV-0 →";
   $("review").querySelector("h2").textContent = "Dua penyebab awalnya apa?";
-  $("introTitle").textContent = "War tiket. Dua alarm sekaligus.";
+  $("introTitle").textContent = "Checkout tumbang. Lu on-call.";
   $("brief").textContent =
     "Dua gangguan bersamaan. Alert bisa menyesatkan. Kalau retry menumpuk, pemulihan ikut tertahan. Jaga total request gagal di bawah 15.000 sampai resolve.";
-  $("mode").textContent = "← Weekend Shift";
-  $("mode").href = "shift.html";
+  $("mode").textContent = "SEV-1 · Weekend Shift";
+  $("mode").href = "index.html?mode=weekend";
   actions.cap = [
     "Limit retries",
     "Batasi retry otomatis sampai shift berakhir. Request yang gagal perlu dicek manual. Antrean lama tetap diproses.",
@@ -93,6 +94,8 @@ if (hardcore) {
   ];
   commands.Queue = "queue status";
   commands.Hosts = "hosts status";
+} else {
+  document.title = "On-Call Survivor · Weekend Shift";
 }
 function faults() {
   return incident.faults || [incident];
