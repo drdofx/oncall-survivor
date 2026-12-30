@@ -58,7 +58,7 @@ const commands = {
   Postgres: "db activity",
   Rails: "rails status",
 };
-const hardcore = new URLSearchParams(location.search).get("mode") !== "weekend";
+const hardcore = career ? doubleFault : mode !== "weekend";
 const limit = 15000;
 const pairs = [
   [0, 1],
@@ -73,7 +73,7 @@ const pairs = [
     hint: "Bandingkan trace dengan probe dependency langsung. Alert host belum tentu dari cluster checkout.",
   };
 });
-const rotation = hardcore ? pairs : cases;
+const rotation = career ? campaign() : hardcore ? pairs : cases;
 let backlog, storm, missedUpdate, peak;
 if (hardcore) {
   $("severity").textContent = "SEV-0 / HARDCORE";
@@ -97,6 +97,7 @@ if (hardcore) {
 } else {
   document.title = "On-Call Survivor · Weekend Shift";
 }
+if (career) setupRotation();
 function faults() {
   return incident.faults || [incident];
 }
@@ -270,13 +271,19 @@ function init(index) {
   $("output").textContent =
     "Pilih sumber bukti atau ketik help. Output berupa snapshot. Jalankan ulang untuk refresh.";
   $("cmd").value = "";
-  say("@pager", "Checkout 5xx >5% selama 2 menit. 100 req/s. Region Jakarta.");
-  say(
-    "@support",
-    "Ada pembeli yang sudah klik bayar dua kali. Aman buat retry?",
-  );
-  if (hardcore)
-    say("@infra", "CRITICAL • node-17 CPU 99%. Cek sebelum restart.");
+  if (career) initRotation(index);
+  else {
+    say(
+      "@pager",
+      "Checkout 5xx >5% selama 2 menit. 100 req/s. Region Jakarta.",
+    );
+    say(
+      "@support",
+      "Ada pembeli yang sudah klik bayar dua kali. Aman buat retry?",
+    );
+    if (hardcore)
+      say("@infra", "CRITICAL • node-17 CPU 99%. Cek sebelum restart.");
+  }
   sample();
   // The pager fires after eight 15-second samples above threshold.
   historyData.splice(
@@ -293,26 +300,44 @@ function sample() {
   const load = t < shedUntil;
   const pressure =
     Math.min(1.65, 1 + t / 50) * (load ? 0.55 : changes.has("cap") ? 0.8 : 1);
-  const deploy = active(cases[0]),
-    db = active(cases[1]),
-    rail = active(cases[2]);
-  const base = (deploy ? 17 : 0) + (db ? 21 : 0) + (rail ? 14 : 0);
-  const error = Math.round((base + (storm ? 18 : 0)) * pressure);
-  metrics =
-    fixed !== null
-      ? [0.2, 180 + (t % 5) * 12, 32, Math.max(0, metrics[3] - 180)]
-      : [
-          Math.max(error, 1),
-          Math.round(2600 * pressure) + (t % 4) * 57,
-          Math.min(200, Math.round((db ? 162 : deploy ? 28 : 50) * pressure)),
-          Math.round(260 * pressure),
-        ];
-  if (pending?.key === "restart") metrics = [72, 4800, 14, 650];
-  else if (pending?.key === "rollback") metrics[0] += 4;
-  if (hardcore) metrics[3] = backlog;
+  if (career) campaignSample(pressure);
+  else {
+    const deploy = active(cases[0]),
+      db = active(cases[1]),
+      rail = active(cases[2]);
+    const base = (deploy ? 17 : 0) + (db ? 21 : 0) + (rail ? 14 : 0);
+    const error = Math.round((base + (storm ? 18 : 0)) * pressure);
+    metrics =
+      fixed !== null
+        ? [0.2, 180 + (t % 5) * 12, 32, Math.max(0, metrics[3] - 180)]
+        : [
+            Math.max(error, 1),
+            Math.round(2600 * pressure) + (t % 4) * 57,
+            Math.min(200, Math.round((db ? 162 : deploy ? 28 : 50) * pressure)),
+            Math.round(260 * pressure),
+          ];
+    if (pending?.key === "restart") metrics = [72, 4800, 14, 650];
+    else if (pending?.key === "rollback") metrics[0] += 4;
+    if (hardcore) metrics[3] = backlog;
+  }
   historyData.push(metrics);
   if (historyData.length > 36) historyData.shift();
 }
+function drawLine(card, data, i) {
+  card.querySelector("strong").textContent = data.at(-1)[i];
+  const max = Math.max(1, ...data.map((m) => m[i]));
+  card
+    .querySelector("polyline")
+    .setAttribute(
+      "points",
+      data
+        .map((m, j) =>
+          [(j * 200) / (data.length - 1), 36 - (34 * m[i]) / max].join(","),
+        )
+        .join(" "),
+    );
+}
+$("services").onchange = render;
 function render() {
   mix();
   if (hardcore) {
@@ -337,7 +362,11 @@ function render() {
           ? "Retry storm · workers saturated"
           : hardcore && !faults().some(active)
             ? "Draining queue"
-            : "Checkout failures above 5%";
+            : career
+              ? t < rebound
+                ? "Canary hijau · tunggu full traffic"
+                : faults().find(active)?.page || "Draining queue"
+              : "Checkout failures above 5%";
   const recovering = fixed !== null;
   const step = $("step");
   step.hidden = true;
@@ -372,21 +401,9 @@ function render() {
       : "Investigasi incident · " + (900 - t * 15) + "s sampai handoff";
   $("next").textContent = hint;
   graphs.forEach((card, i) => {
-    card.querySelector("strong").textContent = metrics[i];
-    const max = Math.max(1, ...historyData.map((m) => m[i]));
-    card
-      .querySelector("polyline")
-      .setAttribute(
-        "points",
-        historyData
-          .map((m, j) =>
-            [(j * 200) / (historyData.length - 1), 36 - (34 * m[i]) / max].join(
-              ",",
-            ),
-          )
-          .join(" "),
-      );
+    drawLine(card, historyData, i);
   });
+  if (career) showService();
   const blocked = ended || paused;
   $("ack").disabled = blocked || ack !== null;
   $("ack").textContent = ack === null ? "Acknowledge" : "✓ ACK " + stamp(ack);
@@ -428,7 +445,8 @@ function tick() {
         ? incident.hint
         : "Pantau selama satu menit dan probe dari sisi pengguna.",
     );
-  if (t === 6 && fixed === null)
+  if (career && t === 3 && fixed === null) advise();
+  if (!career && t === 6 && fixed === null)
     say(
       "@release",
       "Promo v42 mulai rollout jam 02.08. Ada korelasi per versi?",
@@ -440,7 +458,8 @@ function tick() {
     changes.add(key);
     pending = null;
     if (key === "shed") shedUntil = t + 8;
-    if (!hardcore && key === incident.fix) fixed = t;
+    if (career) changed(key);
+    else if (!hardcore && key === incident.fix) fixed = t;
     say(
       "@ops",
       actions[key][0] + " selesai. Cek metrik dan jalankan ulang query.",
@@ -456,6 +475,7 @@ function tick() {
 }
 function inspect(input) {
   const cmd = input.trim().toLowerCase();
+  if (career) return drillQuery(cmd);
   const deploy = active(cases[0]),
     db = active(cases[1]),
     rail = active(cases[2]);
@@ -568,7 +588,9 @@ $("shell").onsubmit = (e) => {
   inspect($("cmd").value);
   $("cmd").value = "";
 };
-for (const [key, [name, warning, duration]] of Object.entries(actions)) {
+if (!career) Object.keys(actions).forEach(addChange);
+function addChange(key) {
+  const [name, warning, duration] = actions[key];
   button("changes", name, () => {
     chosen = key;
     $("title").textContent = name + " · " + duration * 15 + "s";
@@ -617,7 +639,9 @@ $("check").onclick = () => {
   say(
     "@probe",
     stable >= 4
-      ? "100/100 OK · payment IDs unique"
+      ? career
+        ? "100/100 OK · workflow verified"
+        : "100/100 OK · payment IDs unique"
       : fixed !== null
         ? "Sampel sehat. Tunggu 60s stabil lalu ulangi."
         : Math.round(100 - metrics[0]) + "/100 OK · error masih tinggi",
@@ -634,7 +658,8 @@ $("pause").onclick = () => {
   render();
 };
 $("resolve").onclick = () => $("review").showModal();
-rotation.forEach((c) => button("choices", c.cause, () => finish(c)));
+if (!career)
+  rotation.forEach((c) => button("choices", c.cause, () => finish(c)));
 function finish(answer) {
   ended = true;
   fx.stop();
@@ -711,9 +736,11 @@ function finish(answer) {
     "</p><p>" +
     score.map((ok, i) => (ok ? "✓ " : "✗ ") + names[i]).join(" · ") +
     "</p><p>" +
-    mistakes.map((k) => feedback[k]).join(" ") +
+    mistakes
+      .map((k) => feedback[k] || actions[k][0] + " tidak mengatasi penyebab.")
+      .join(" ") +
     "</p><h3>FOLLOW-UP</h3><p>" +
-    ([...changes].map((k) => follow[k]).join(" ") ||
+    ([...changes].map((k) => follow[k] || actions[k][1]).join(" ") ||
       "Eskalasi dan lampirkan bukti ke shift berikutnya.") +
     '</p><pre id="log"></pre>';
   if (hardcore) {
@@ -734,9 +761,12 @@ function finish(answer) {
       (peak >= 900
         ? "Retry storm menghabiskan worker. Batasi retry atau kurangi traffic sampai antrean turun."
         : "Antrean tetap di bawah ambang saturasi.") +
-      " CPU node-17 berasal dari export analytics di luar cluster checkout.";
+      (career
+        ? ""
+        : " CPU node-17 berasal dari export analytics di luar cluster checkout.");
     report.querySelector("h1").after(summary);
   }
+  if (career) careerReview(answer);
   $("log").textContent = timeline.join("\n");
   button("report", "Shift berikutnya →", () =>
     init((rotation.indexOf(incident) + 1) % rotation.length),
@@ -748,7 +778,10 @@ $("intro").showModal();
 $("start").onclick = () => {
   musicOn = fx.enabled = !$("silent").checked;
   $("intro").close();
-  init(Math.floor(Math.random() * rotation.length));
+  if (career) {
+    const pick = catalog.findIndex((c) => c.id === $("case").value);
+    init(pick < 0 ? seed % catalog.length : pick);
+  } else init(Math.floor(Math.random() * rotation.length));
 };
 let timer;
 function resetTimer() {

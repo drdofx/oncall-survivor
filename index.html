@@ -216,11 +216,136 @@
         width: 100%;
       }
     }
+    #start {
+      width: 100%;
+      padding: 13px;
+    }
+    #intro nav a {
+      margin-left: 0;
+      font-size: 13px;
+      color: #a6dbee;
+    }
+    #intro nav {
+      justify-content: space-between;
+    }
+    #intro {
+      border-top: 3px solid #fe7788;
+      background: linear-gradient(155deg, #172a40, #0b1523 70%);
+      box-shadow: 0 24px 90px #02070d;
+    }
+    #intro h1 {
+      margin-top: 6px;
+      letter-spacing: -1px;
+    }
+    #budget {
+      margin-top: 8px;
+      padding: 8px 16px;
+    }
+    #budget progress {
+      height: 8px;
+      display: block;
+      margin: 6px 0;
+    }
+    #budget .row {
+      justify-content: space-between;
+    }
+    #changes button {
+      font-size: 13px;
+      padding: 8px 5px;
+    }
+    #tools button {
+      font-size: 13px;
+      padding: 6px 10px;
+    }
+    @media (min-width: 781px) {
+      main {
+        padding: 12px 20px;
+      }
+      header {
+        padding-bottom: 10px;
+      }
+      #ticket {
+        padding: 10px 16px;
+      }
+      #ticket h2 {
+        margin: 0;
+      }
+      article {
+        padding: 8px 12px;
+      }
+      article strong {
+        font-size: 22px;
+        margin: 3px 0;
+      }
+      svg {
+        height: 28px;
+      }
+      .stats,
+      .grid {
+        margin: 8px 0;
+      }
+      #output {
+        height: 148px;
+        margin: 8px 0;
+      }
+      #feed {
+        height: 234px;
+      }
+    }
+    @media (max-width: 480px) {
+      #intro {
+        padding: 18px;
+      }
+      #intro h1 {
+        font-size: 26px;
+      }
+      #intro nav a {
+        font-size: 12px;
+      }
+      #ticket h2 {
+        font-size: 16px;
+      }
+      #budget small {
+        font-size: 11px;
+      }
+    }
+    #picker select {
+      width: 100%;
+      margin: 8px 0 14px;
+    }
+    #choices button[aria-pressed="true"] {
+      background: #264c4a;
+      color: #75ffdd;
+      border-color: #75ffdd;
+    }
+    #choices button {
+      display: block;
+      width: 100%;
+      text-align: left;
+    }
+    #view {
+      margin: 12px 0 0;
+    }
+    #view select {
+      font-size: 14px;
+    }
+    [hidden] {
+      display: none !important;
+    }
+    #intro h1 {
+      font-size: 32px;
+    }
+    #intro p {
+      font-size: 14px;
+    }
+    #run {
+      overflow-wrap: anywhere;
+    }
   </style>
   <main>
     <header>
       <strong>◈ ON-CALL SURVIVOR / <b>PAYMENTS</b></strong
-      ><small>SIMULASI · PROD-ID</small><a href="arcade.html">Arcade</a
+      ><small>SIMULASI · PROD-ID</small><a href="index.html">Pilih mode</a
       ><time id="clock">02:13:00</time><button id="pause">Jeda</button>
       <button id="music" aria-pressed="true">Musik ON</button>
       <button id="sfx" aria-pressed="true">SFX ON</button>
@@ -254,6 +379,12 @@
         sebelum resolve.</small
       >
     </section>
+    <div class="row" id="view" hidden>
+      <label for="services">SERVICE / ERROR &amp; P95</label>
+      <select id="services"></select
+      ><small id="run"></small>
+      <a id="replay">Replay seed</a>
+    </div>
     <div class="stats" id="stats"></div>
     <div class="grid">
       <section>
@@ -310,9 +441,20 @@
     <p>
       <label><input type="checkbox" id="silent" /> Mulai tanpa suara</label>
     </p>
+    <div id="picker" hidden>
+      <label for="case" id="rank"></label>
+      <select id="case">
+        <option value="">Surprise me · random page</option>
+      </select>
+    </div>
     <button class="go" id="start">Angkat pager →</button>
+
     <nav aria-label="Mode lain" style="margin-top: 14px">
-      <a id="mode" href="index.html" style="margin-left: 0">SEV-0 · Hardcore</a>
+      <a id="mode" href="index.html?mode=classic" style="margin-left: 0"
+        >SEV-0 · Hardcore</a
+      >
+      <a id="careerLink" href="index.html?mode=career">Career</a>
+      <a id="extra" href="index.html">Blackout</a>
       <a href="arcade.html">Friday Arcade</a>
     </nav>
   </dialog>
@@ -332,5 +474,7 @@
   </dialog>
   <script src="score.js"></script>
   <script src="synth.js"></script>
-  <script src="shift.js?v=5"></script>
+  <script src="incidents.js"></script>
+  <script src="rotation.js"></script>
+  <script src="shift.js?v=6"></script>
 </html>

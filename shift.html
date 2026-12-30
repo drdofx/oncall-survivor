@@ -5,7 +5,7 @@
   <script>
     const hardcore =
       new URLSearchParams(location.search).get("mode") === "hardcore";
-    location.replace(hardcore ? "index.html" : "index.html?mode=weekend");
+    location.replace(hardcore ? "index.html?mode=classic" : "index.html?mode=weekend");
   </script>
   <a href="index.html">Open On-Call Survivor</a>
 </html>

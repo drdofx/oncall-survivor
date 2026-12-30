@@ -8,7 +8,9 @@ const { pathToFileURL } = require("node:url");
     const errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
     await page.goto(pathToFileURL(__dirname + "/index.html").href);
-    assert(await page.evaluate(() => hardcore && $("intro").open));
+    assert(
+      await page.evaluate(() => hardcore && doubleFault && $("intro").open),
+    );
     await page.click('#intro a[href="arcade.html"]');
     await page.click("#btn-start");
     await page.waitForSelector("#overlay-start", { state: "hidden" });
@@ -215,6 +217,97 @@ const { pathToFileURL } = require("node:url");
       await page.goto(old + (hard ? "?mode=hardcore" : ""));
       await page.waitForURL((url) => url.pathname.endsWith("/index.html"));
       assert.equal(await page.evaluate(() => hardcore), hard);
+    }
+    for (const mode of ["career", "blackout"]) {
+      const url =
+        pathToFileURL(__dirname + "/index.html").href +
+        "?mode=" +
+        mode +
+        "&seed=716&case=S04";
+      await page.goto(url);
+      await page.check("#silent");
+      await page.click("#start");
+      await page.click("#ack");
+      await page.fill("#cmd", "logs checkout --tail 1");
+      await page.press("#cmd", "Enter");
+      assert.equal((await page.innerText("#output")).split("\n").length, 2);
+      await page.selectOption("#services", { index: 1 });
+      assert(
+        await page.evaluate(() =>
+          graphs[0].textContent.includes($("services").value.toUpperCase()),
+        ),
+      );
+      const ids = await page.evaluate(() => faults().map((c) => c.id));
+      await page.click("#replay");
+      await page.check("#silent");
+      await page.click("#start");
+      assert.deepEqual(
+        await page.evaluate(() => faults().map((c) => c.id)),
+        ids,
+      );
+      const done = await page.evaluate(() => {
+        function check(ok, msg) {
+          if (!ok) throw Error(faults()[0].id + " " + msg + " t=" + t);
+        }
+        function advance(n) {
+          for (let i = 0; i < n; i++) tick();
+        }
+        function apply(key) {
+          const b = document.querySelector('[data-key="' + key + '"]');
+          check(b && !b.disabled, "unavailable " + key);
+          b.click();
+          $("apply").click();
+          advance(actions[key][2]);
+        }
+        for (let i = 0; i < catalog.length; i++) {
+          init(i);
+          $("ack").click();
+          inspect("logs checkout --tail 90");
+          check(
+            $("output").textContent.includes("tidak valid"),
+            "invalid syntax",
+          );
+          inspect("trace req-999");
+          check(reads.size === 0, "bad trace");
+          inspect("metrics all");
+          for (const c of faults())
+            check(
+              $("output").textContent.includes(c.evidence),
+              "missing evidence",
+            );
+          inspect("trace latest");
+          $("post").click();
+          if (doubleFault) apply("cap");
+          else {
+            const wrong = candidates.find((c) => !active(c));
+            apply(wrong.id);
+            check(metrics[0] < 1 && fixed === null, "false green");
+            advance(3);
+            check(metrics[0] >= 1 && $("resolve").disabled, "relapse");
+          }
+          for (const c of faults()) apply(c.id);
+          advance(4);
+          check(stable >= 4, "recovery");
+          $("check").click();
+          $("post").click();
+          $("resolve").click();
+          check($("review").open, "review unavailable");
+          for (const b of $("choices").children)
+            if (faults().some((c) => c.cause === b.textContent)) b.click();
+          $("choices").lastElementChild.click();
+          check(
+            ended && $("report").textContent.includes("✓ Diagnosis tepat"),
+            "review failed",
+          );
+          check(
+            document.documentElement.scrollWidth <= innerWidth,
+            "mobile overflow",
+          );
+        }
+        return completed.size;
+      });
+      assert.equal(done, 20);
+      console.log(mode, done, "incidents passed");
     }
     assert.deepEqual(errors, []);
     console.log("Passed:", reports);
