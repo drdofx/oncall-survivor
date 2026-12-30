@@ -1,0 +1,77 @@
+const { chromium } = require("playwright-core");
+const assert = require("node:assert/strict");
+const { pathToFileURL } = require("node:url");
+(async () => {
+  const browser = await chromium.launch({ executablePath: process.env.CHROME });
+  try {
+    const page = await browser.newPage();
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    await page.goto(pathToFileURL(__dirname + "/index.html").href);
+    await page.click("#btn-start");
+    await page.waitForSelector("#overlay-start", { state: "hidden" });
+    await page.reload();
+    await page.click('a[href="shift.html"]');
+    await page.click("#start");
+    await page.click("#pause");
+    await page.click("#tools button");
+    assert.match(await page.innerText("#output"), /logs checkout/);
+    for (const width of [1280, 375]) {
+      await page.setViewportSize({ width, height: 800 });
+      assert(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      );
+    }
+    const reports = await page.evaluate(() => {
+      const click = (id) => document.getElementById(id).click();
+      const assert = (ok, msg) => {
+        if (!ok) throw Error(msg);
+      };
+      const advance = (n) => {
+        while (n--) tick();
+      };
+      const apply = (key) => {
+        document.querySelector('[data-key="' + key + '"]').click();
+        click("apply");
+        advance(actions[key][2]);
+      };
+      tick();
+      assert(t === 0, "paused clock");
+      return cases.map((c, i) => {
+        init(i);
+        click("ack");
+        click("page");
+        click("post");
+        advance(3);
+        assert($("feed").textContent.includes(c.hint), "secondary");
+        for (const cmd of Object.values(commands)) inspect(cmd);
+        apply("restart");
+        assert(fixed === null, "restart shouldn't fix");
+        apply(c.fix);
+        click("check");
+        assert($("resolve").disabled, "too early");
+        advance(4);
+        click("check");
+        click("post");
+        click("resolve");
+        assert($("review").open, "review");
+        $("choices").children[i].click();
+        assert(
+          $("report").textContent.includes("✓ Diagnosis tepat"),
+          "diagnosis",
+        );
+        $("report").querySelector("button").click();
+        assert(!ended && t === 0 && changes.size === 0, "next shift");
+        advance(60);
+        assert(ended && $("report").textContent.includes("Handoff"), "handoff");
+        return c.fix;
+      });
+    });
+    assert.deepEqual(errors, []);
+    console.log("Passed:", reports);
+  } finally {
+    await browser.close();
+  }
+})();

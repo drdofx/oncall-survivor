@@ -782,3 +782,5 @@ kbd {
   .legend, .mode-picker { grid-template-columns: 1fr; }
   .pm-grid { grid-template-columns: repeat(2, 1fr); }
 }
+
+#overlay-start { overflow-y: auto; align-items: safe center; }

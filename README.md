@@ -30,3 +30,13 @@ Or enable **GitHub Pages** on `main` (`/`) to play straight from the browser.
 ## License
 
 [MIT](LICENSE)
+
+## Weekend rotation simulator
+
+Open [shift.html](shift.html) directly or choose **Weekend on-call simulator** from the arcade lobby. The fictional checkout service has three possible failure modes. Each run starts with the same alert. Investigate with the read-only console, acknowledge the page, coordinate in the war room, mitigate and verify before resolving. The next shift rotates to a different incident.
+
+A 15-minute simulated shift takes five minutes. Pause to read evidence. Change confirmation keeps the clock running. Probe after one stable minute, then post a recovery update. The review covers diagnosis, impact and operational trade-offs.
+
+All telemetry, costs and runbook thresholds are illustrative. The console accepts only predefined queries and never connects to real infrastructure.
+
+Optional regression check with Playwright Core installed: run `node smoke.cjs`. Set `CHROME` to an existing Chromium executable if needed.
