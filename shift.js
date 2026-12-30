@@ -94,23 +94,50 @@ let incident,
   restoredPost,
   firstChange;
 const fx = new SynthAudio();
-const track = $("track");
+// Embedded MP3 keeps direct file:// launches working without a fetch.
 let musicOn = true;
-
+let playing = false;
+let playback = Promise.resolve();
+let musicContext, volume, source;
 function mix() {
   $("music").setAttribute("aria-pressed", musicOn);
   $("music").textContent = musicOn ? "Musik ON" : "Musik OFF";
   $("sfx").setAttribute("aria-pressed", fx.enabled);
   $("sfx").textContent = fx.enabled ? "SFX ON" : "SFX OFF";
-  track.volume =
-    fixed !== null ? 0.09 : ack === null || pending || late ? 0.44 : 0.27;
-  if (!musicOn || paused || ended) track.pause();
-  else if (track.paused)
-    track.play().catch((err) => {
-      if (err.name === "AbortError") return;
-      musicOn = false;
-      mix();
-    });
+  if (!musicOn || paused || ended) {
+    if (playing) playback = playback.then(() => musicContext.suspend());
+    playing = false;
+    return;
+  }
+  if (!musicContext) {
+    const Audio = window.AudioContext || window.webkitAudioContext;
+    if (!Audio || typeof scoreMP3 === "undefined") return disableMusic();
+    musicContext = new Audio();
+    volume = musicContext.createGain();
+    volume.gain.value = 0;
+    volume.connect(musicContext.destination);
+    const bytes = Uint8Array.from(atob(scoreMP3), (c) => c.charCodeAt(0));
+    musicContext
+      .decodeAudioData(bytes.buffer)
+      .then((buffer) => {
+        source = musicContext.createBufferSource();
+        source.buffer = buffer;
+        source.loop = true;
+        source.connect(volume);
+        source.start();
+      })
+      .catch(disableMusic);
+  }
+  if (!playing)
+    playback = playback.then(() => musicContext.resume()).catch(disableMusic);
+  playing = true;
+  const level =
+    fixed !== null ? 0.065 : ack === null || pending || late ? 0.36 : 0.23;
+  volume.gain.setTargetAtTime(level, musicContext.currentTime, 0.12);
+}
+function disableMusic() {
+  musicOn = false;
+  mix();
 }
 $("music").onclick = () => {
   musicOn = !musicOn;
@@ -157,7 +184,7 @@ function init(index) {
   t = stable = loss = waiting = shedUntil = 0;
   ack = lastPost = paged = pending = fixed = probe = chosen = null;
   paused = ended = late = restoredPost = false;
-  track.currentTime = 0;
+
   fx.stop();
   ring();
   firstChange = null;
@@ -223,21 +250,39 @@ function render() {
       : fixed !== null
         ? "Monitoring recovery"
         : "Checkout failures above 5%";
-  $("next").textContent = ended
-    ? "Baca post-mortem di bawah."
-    : ack === null
-      ? "Pager belum dijawab"
-      : stable >= 4
-        ? probe === null
-          ? "Verifikasi checkout dengan probe."
-          : !restoredPost
-            ? "Kirim update pemulihan."
-            : "Siap resolve."
-        : fixed !== null
-          ? "Stabil " + stable * 15 + "/60 detik"
-          : t - (lastPost ?? 0) >= 12
-            ? "Tim menunggu update."
-            : "Investigasi incident · " + (900 - t * 15) + "s sampai handoff";
+  const recovering = fixed !== null;
+  const step = $("step");
+  step.hidden = true;
+  let hint;
+  if (ended) hint = "Baca post-mortem di bawah.";
+  else if (paused) hint = "Klik Lanjut untuk meneruskan shift.";
+  else if (ack === null)
+    hint = recovering
+      ? "Metrik pulih. Klik Acknowledge untuk lanjut verifikasi."
+      : "Pager belum dijawab";
+  else if (recovering && stable < 4)
+    hint =
+      "Perubahan prod dikunci. Probe siap dalam " +
+      (4 - stable) * 15 +
+      " detik simulasi.";
+  else if (recovering) {
+    const target = $(
+      probe === null ? "check" : !restoredPost ? "post" : "resolve",
+    );
+    hint =
+      probe === null
+        ? "Stabil 60 detik. Verifikasi checkout."
+        : !restoredPost
+          ? "Probe sehat. Kabari tim."
+          : "Pemulihan terverifikasi.";
+    step.textContent = target.textContent + " →";
+    step.onclick = () => target.click();
+    step.hidden = false;
+  } else
+    hint = late
+      ? "Tim menunggu update."
+      : "Investigasi incident · " + (900 - t * 15) + "s sampai handoff";
+  $("next").textContent = hint;
   graphs.forEach((card, i) => {
     card.querySelector("strong").textContent = metrics[i];
     const max = Math.max(1, ...historyData.map((m) => m[i]));
@@ -266,7 +311,9 @@ function render() {
     ? actions[pending.key][0] + " · " + (pending.due - t) * 15 + "s tersisa"
     : t < shedUntil
       ? "Waiting room aktif · " + (shedUntil - t) * 15 + "s"
-      : "";
+      : recovering && !blocked
+        ? $("next").textContent
+        : "";
   for (const b of $("changes").children)
     b.disabled =
       blocked || !!pending || fixed !== null || changes.has(b.dataset.key);

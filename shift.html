@@ -230,7 +230,10 @@
         <h2 id="headline">Checkout failures above 5%</h2>
         <button class="go" id="ack">Acknowledge</button>
       </div>
-      <div id="next"></div>
+      <div class="row">
+        <span id="next" role="status"></span
+        ><button id="step" class="go" hidden></button>
+      </div>
     </section>
     <div class="stats" id="stats"></div>
     <div class="grid">
@@ -305,7 +308,7 @@
     </p>
     <div id="choices"></div>
   </dialog>
-  <audio id="track" loop preload="auto" src="war-room.mp3"></audio>
+  <script src="score.js"></script>
   <script src="synth.js"></script>
-  <script src="shift.js?v=2"></script>
+  <script src="shift.js?v=3"></script>
 </html>

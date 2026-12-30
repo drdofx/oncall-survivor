@@ -42,3 +42,7 @@ All telemetry, costs and runbook thresholds are illustrative. The console accept
 Optional regression check with Playwright Core installed: run `node smoke.cjs`. Set `CHROME` to an existing Chromium executable if needed.
 
 Weekend audio starts when you answer the pager. Use **Mulai tanpa suara** to start silently, or toggle music and SFX independently during the shift. The pager repeats until ACK. The original instrumental loop gets louder during changes and quieter during recovery. Pause stops playback.
+
+If you mitigated before ACK, acknowledge when ready. The incident header shows the remaining stability window and then offers the next action (probe, post recovery, resolve). Production changes stay locked during recovery.
+
+The new 38.4-second instrumental is embedded in `score.js` for offline use. Web Audio loops a single decoded buffer without reloading the track.
